@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>金铲铲实时攻略 · S19 棱彩音乐盛典</title>
+<style>
+  :root{
+    --bg:#0b1018; --panel:#141b28; --panel2:#1a2333; --line:#26314a;
+    --txt:#e8eef7; --sub:#8fa0ba; --gold:#f0b23e; --sil:#c8d2e0; --prism:#e07be0;
+    --red:#e5534b; --green:#3ecf8e; --blue:#4ea1ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--txt); font-family:"Microsoft YaHei","PingFang SC",sans-serif; font-size:14px; overflow-y:auto;}
+  .wrap{display:flex; flex-direction:column; min-height:100vh;}
+  header{display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:14px 22px; background:linear-gradient(90deg,#141b28,#1c1530); border-bottom:1px solid var(--line);}
+  header h1{font-size:19px; letter-spacing:1px;}
+  header .tag{font-size:12px; color:var(--gold); border:1px solid var(--gold); border-radius:20px; padding:2px 10px;}
+  header .note{font-size:11px; color:var(--sub); flex:1; min-width:260px;}
+  .ctrls{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  select,button{background:#1a2333; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-size:13px; cursor:pointer; outline:none;}
+  button:hover,select:hover{border-color:var(--blue);}
+  button.primary{background:var(--blue); border-color:var(--blue); color:#fff;}
+  button.danger{background:transparent; border-color:var(--red); color:var(--red);}
+  #backendWarn{display:none; background:#3a1518; color:#ff9b95; padding:8px 22px; font-size:12px; border-bottom:1px solid var(--red);}
+  main{display:flex; flex:1; gap:14px; padding:14px 18px; flex-wrap:wrap; align-items:flex-start;}
+  .col-l{display:flex; flex-direction:column; gap:14px; flex:0 0 430px; min-width:360px;}
+  .col-r{display:flex; flex-direction:column; gap:14px; flex:1; min-width:520px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px;}
+  .card h2{font-size:14px; margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+  .card h2 .hint{font-weight:normal; font-size:11px; color:var(--sub); margin-left:auto;}
+  .inv-grid{display:flex; flex-wrap:wrap; gap:8px;}
+  .item-btn{display:flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; position:relative; user-select:none; transition:transform .08s;}
+  .item-btn:hover{transform:translateY(-1px); border-color:var(--blue);}
+  .item-btn .cnt{position:absolute; top:-7px; right:-7px; background:var(--gold); color:#201500; font-size:11px; font-weight:bold; border-radius:10px; min-width:18px; text-align:center; padding:1px 4px; display:none;}
+  .item-btn.has .cnt{display:block;}
+  .held-list{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; min-height:26px;}
+  .chip{display:inline-flex; align-items:center; gap:5px; border-radius:6px; padding:3px 8px; font-size:12px; cursor:pointer; border:1px solid transparent;}
+  .chip b{font-weight:normal; opacity:.75; font-size:11px;}
+  .chip:hover{filter:brightness(1.2);}
+  .empty-tip{color:var(--sub); font-size:12px;}
+  .hex-row{display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;}
+  .hex-picker{margin-bottom:10px;}
+  .hex-tools{display:flex; gap:6px; align-items:center; margin-bottom:6px;}
+  .hex-search{flex:1; min-width:120px; font-size:12px; padding:4px 8px; background:#0d1220; border:1px solid var(--line); border-radius:6px; color:var(--fg); outline:none;}
+  .hex-search:focus{border-color:var(--gold);}
+  .tier-tab{font-size:11px; border:1px solid var(--line); border-radius:5px; padding:2px 8px; cursor:pointer; color:var(--sub); background:transparent;}
+  .tier-tab.on{border-color:var(--gold); color:var(--gold);}
+  .hex-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:6px; max-height:150px; overflow-y:auto; padding:2px;}
+  .hex-item{display:flex; align-items:center; gap:5px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; cursor:pointer; font-size:11px; background:#141b2b; overflow:hidden;}
+  .hex-item:hover{border-color:var(--gold);}
+  .hex-item.dis{opacity:.35; pointer-events:none;}
+  .hex-item img{width:24px; height:24px; border-radius:4px; flex:0 0 24px;}
+  .hex-item .hn{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .crafted-cat-head{grid-column:1/-1; font-size:10px; color:var(--sub); letter-spacing:1px; padding:6px 2px 0; border-top:1px dashed var(--line);}
+  .crafted-cat-head:first-child{border-top:none; padding-top:0;}
+  .hex-fallback{width:24px; height:24px; border-radius:4px; flex:0 0 24px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; color:#fff;}
+  .hex-fallback.t-silver{background:#6f7d94;}
+  .hex-fallback.t-gold{background:#c8992e;}
+  .hex-fallback.t-prism{background:#a45ee0;}
+  .chip-ico,.aug-ico{width:20px; height:20px; border-radius:4px; vertical-align:middle;}
+  .item-ico{width:26px; height:26px; border-radius:5px;}
+  .mi-ico{width:16px; height:16px; border-radius:3px; vertical-align:-3px; margin-right:3px;}
+  .hex-chips{display:flex; flex-wrap:wrap; gap:6px; min-height:26px;}
+  .chip.t-silver{background:#2a3446; border-color:#55647f; color:var(--sil);}
+  .chip.t-gold{background:#3a2f14; border-color:#8a6c1f; color:var(--gold);}
+  .chip.t-prism{background:#371537; border-color:#93479b; color:var(--prism);}
+  .comp-card{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:10px;}
+  .comp-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .comp-top .name{font-size:15px; font-weight:bold;}
+  .tier-badge{font-size:11px; border-radius:4px; padding:1px 7px; background:#2a3446;}
+  .score-bar{flex:1; min-width:120px; height:8px; background:#0d1220; border-radius:4px; overflow:hidden;}
+  .score-bar i{display:block; height:100%; border-radius:4px; transition:width .25s;}
+  .score-num{font-size:13px; font-weight:bold; color:var(--gold); min-width:44px; text-align:right;}
+  .traits{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .trait{font-size:12px; background:#202a3f; border:1px solid var(--line); border-radius:5px; padding:2px 8px; color:var(--blue);}
+  .cores{display:flex; flex-direction:column; gap:6px; margin-top:8px;}
+  .core{display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap; font-size:12.5px;}
+  .core .role{flex:0 0 42px; color:var(--sub);}
+  .core .uname{font-weight:bold; min-width:70px;}
+  .core .items{display:flex; flex-wrap:wrap; gap:4px;}
+  .mini-item{font-size:11px; background:#1f2a40; border-radius:4px; padding:2px 6px; border:1px solid var(--line);}
+  .mini-item.ok{border-color:var(--green); color:var(--green);}
+  .mini-item.half{border-color:var(--gold); color:var(--gold);}
+  .mini-item.none{color:var(--sub);}
+  .mini-item.held{color:var(--gold); border:1px solid var(--gold); background:var(--gold)18;}
+  .roster-label{font-size:11.5px; color:var(--sub); margin-top:10px;}
+  .roster{display:flex; flex-wrap:wrap; gap:5px; margin-top:5px;}
+  .roster-chip{font-size:11.5px; border-radius:5px; padding:2px 8px; border:1px solid var(--line); display:inline-flex; align-items:center; gap:5px;}
+  .roster-chip i, .roster-chip em{font-style:normal; font-size:10.5px;}
+  .roster-chip i{color:var(--sub);}
+  .roster-chip em{color:var(--sub); opacity:.85;}
+  .roster-chip.ro-core{border-color:var(--gold); color:var(--gold); background:#2a2415;}
+  .roster-chip.ro-trans{border-color:var(--blue); color:var(--blue); background:#1a2234;}
+  .roster-chip.ro-fill{color:var(--sub); background:#202a3f;}
+  .reason{font-size:11.5px; color:var(--sub); margin-top:6px; line-height:1.7;}
+  .aug-rank{display:flex; flex-direction:column; gap:8px;}
+  .aug-line{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 12px;}
+  .aug-line .top{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .rank-no{font-size:16px; font-weight:bold; color:var(--gold); min-width:26px;}
+  .rank-no.r1{color:#ffd257; text-shadow:0 0 8px rgba(255,210,87,.4);}
+  .aug-name{font-weight:bold;}
+  .breakdown{font-size:11.5px; color:var(--sub); margin-top:6px; line-height:1.7;}
+  .breakdown span.plus{color:var(--green);}
+  .breakdown span.minus{color:var(--red);}
+  .prio-grid{display:flex; gap:14px; flex-wrap:wrap;}
+  .prio-box{flex:1; min-width:220px;}
+  .prio-box h3{font-size:12.5px; color:var(--sub); margin-bottom:8px;}
+  .prio-item{display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:6px; background:var(--panel2); margin-bottom:6px; font-size:12.5px;}
+  .craft-btn{margin-left:auto; flex:0 0 auto;}
+  .prio-item .idx{color:var(--gold); font-weight:bold; min-width:18px;}
+  .prio-item .why{color:var(--sub); font-size:11.5px; margin-left:auto; text-align:right;}
+  .craft-ok{border-left:3px solid var(--green);}
+  .craft-half{border-left:3px solid var(--gold);}
+  .footer-tip{font-size:11px; color:var(--sub); padding:10px 22px 16px;}
+  body:not(.replay) .replay-only{display:none!important;}
+  body.replay .live-only{display:none!important;}
+  #replayJson{flex:1; min-width:100%; height:110px; background:var(--panel2); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; font-family:Consolas,monospace; resize:vertical; outline:none;}
+  #replayJson:focus{border-color:var(--blue);}
+  .round-state{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; font-size:12.5px;}
+  .rs-chip{background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:3px 8px;}
+  .rs-chip b{color:var(--gold); font-weight:bold;}
+  .rs-chip .win{color:var(--green);} .rs-chip .lose{color:var(--red);}
+  #roundSlider{flex:1; accent-color:var(--gold); min-width:120px;}
+  .timeline{font-size:11.5px; color:var(--sub); margin-top:8px; line-height:1.7;}
+  .board-units{display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;}
+  .bu{font-size:11.5px; background:#1f2a40; border:1px solid var(--line); border-radius:5px; padding:2px 7px;}
+  .bu .st{color:var(--gold);} .bu .it{color:var(--blue); font-size:10.5px;}
+  @media (max-width:1000px){ .col-l,.col-r{flex:1 1 100%;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="backendWarn">⚠️ 未检测到 Rust 后端（当前在普通浏览器打开）。请使用 Tauri 桌面版运行：tft-tauri/src-tauri/target/release/tft-guide.exe</div>
+  <header>
+    <h1>⚔️ 金铲铲实时攻略</h1>
+    <span class="tag">S19 棱彩音乐盛典</span>
+    <span class="note">左侧录入 → 右侧推荐<b style="color:var(--gold)">即时刷新</b>（评分引擎为 Rust，经 Tauri IPC 调用）</span>
+    <div class="ctrls">
+      <button id="btnViewLive" class="primary">🎯 实时对局</button>
+      <button id="btnViewReplay">📜 对局复盘</button>
+      <label class="live-only" style="color:var(--sub);font-size:12px;">当前阶段</label>
+      <select id="stageSel" class="live-only"></select>
+      <label class="live-only" style="color:var(--sub);font-size:12px;">节奏</label>
+      <select id="streakSel" class="live-only">
+        <option value="none">均势</option>
+        <option value="win">连胜</option>
+        <option value="lose">连败</option>
+      </select>
+      <button id="btnDemo" class="primary live-only">填入示例局面</button>
+      <button id="btnReset" class="danger live-only">清空</button>
+      <button id="btnUpdateCheck">🔄 检查数据更新</button>
+      <span id="updateResult" style="font-size:12px;color:var(--sub);"></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="col-l">
+      <div class="card live-only">
+        <h2>🎒 持有装备（基础装）<button class="tier-tab on" id="stepBtn" title="切换每次点击增加的数量">+1</button><span class="hint">左键 +N / 右键 -1，点持有 chip 移除</span></h2>
+        <div class="inv-grid" id="invGrid"></div>
+        <div class="held-list" id="heldList"></div>
+        <h2 style="margin-top:14px">🔨 已持有装备 <span class="hint">手动录入=游戏里已有的成品（不扣散件）；「合成」按钮=当场消耗散件出成品</span></h2>
+        <div class="hex-picker">
+          <div class="hex-tools">
+            <input class="hex-search" id="craftedSearch" placeholder="搜索装备（如：死亡之刃 / 三相 / 光明版…）…">
+          </div>
+          <div class="hex-grid" id="craftedGrid" style="max-height:230px"></div>
+        </div>
+        <div class="hex-chips" id="craftedChips"></div>
+      </div>
+      <div class="card live-only">
+        <h2>💎 已选海克斯 <span class="hint" id="chosenCnt">0/3</span></h2>
+        <div class="hex-picker">
+          <div class="hex-tools">
+            <input class="hex-search" id="chosenSearch" placeholder="搜索海克斯…">
+            <button class="tier-tab on" data-tier="all" data-for="chosen">全部</button>
+            <button class="tier-tab" data-tier="prism" data-for="chosen">彩</button>
+            <button class="tier-tab" data-tier="gold" data-for="chosen">金</button>
+            <button class="tier-tab" data-tier="silver" data-for="chosen">银</button>
+          </div>
+          <div class="hex-grid" id="chosenGrid"></div>
+        </div>
+        <div class="hex-chips" id="chosenChips"></div>
+      </div>
+      <div class="card live-only">
+        <h2>🎲 待选海克斯（本轮三选）<span class="hint" id="pendingCnt">0/3</span></h2>
+        <div class="hex-picker">
+          <div class="hex-tools">
+            <input class="hex-search" id="pendingSearch" placeholder="搜索海克斯…">
+            <button class="tier-tab on" data-tier="all" data-for="pending">全部</button>
+            <button class="tier-tab" data-tier="prism" data-for="pending">彩</button>
+            <button class="tier-tab" data-tier="gold" data-for="pending">金</button>
+            <button class="tier-tab" data-tier="silver" data-for="pending">银</button>
+          </div>
+          <div class="hex-grid" id="pendingGrid"></div>
+        </div>
+        <div class="hex-chips" id="pendingChips"></div>
+      </div>
+      <div class="card replay-only">
+        <h2>📜 对局复盘（ReplaySource）<span class="hint">掌盟单局详情 · 逐回合</span></h2>
+        <textarea id="replayJson" placeholder="粘贴掌盟「单局详情」接口返回的原始 JSON（金铲铲八人对局）……&#10;数据边界：备战席 / 商店 / 选秀不可见；上场成装拆解为基础装来近似当时持有。"></textarea>
+        <div class="hex-row">
+          <button id="btnReplayParse" class="primary">解析并复盘</button>
+          <button id="btnReplaySample">填入示例对局</button>
+          <button id="btnReplayClear" class="danger">清空</button>
+        </div>
+        <div class="reason" id="replayMeta"></div>
+        <div id="replayRoundCtl" style="display:none">
+          <div class="hex-row" style="align-items:center">
+            <button id="btnPrevRound">◀</button>
+            <input type="range" id="roundSlider" min="0" max="0" value="0">
+            <button id="btnNextRound">▶</button>
+            <b id="roundLabel" style="color:var(--gold); min-width:52px; text-align:center"></b>
+          </div>
+          <div id="roundState"></div>
+          <div class="timeline" id="itemTimeline"></div>
+        </div>
+        <div class="reason" id="replayNote" style="color:var(--sub)"></div>
+      </div>
+    </div>
+
+    <div class="col-r">
+      <div class="card">
+        <h2>🎯 阵容方向推荐 <span class="hint">按已选海克斯 + 持有装备 + 阶段综合匹配</span></h2>
+        <div id="compBox"></div>
+      </div>
+      <div class="card">
+        <h2>📊 待选海克斯权重评分 <span class="hint">基础强度 / 阵容契合 / 装备契合 / 阶段适配 / 协同冲突</span></h2>
+        <div class="aug-rank" id="augRank"></div>
+      </div>
+      <div class="card">
+        <h2>🛠 装备拾取 & 合成优先级</h2>
+        <div class="prio-grid">
+          <div class="prio-box"><h3>下一件优先拾取（选秀 / 野怪）</h3><div id="pickupBox"></div></div>
+          <div class="prio-box"><h3>合成优先级 <button class="tier-tab" id="craftAllBtn" title="把当前所有材料齐的成装一次合成，散件自动从背包扣除">⚡ 一键合成</button></h3><div id="craftBox"></div></div>
+        </div>
+        <div class="reason" id="shovelTip"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="footer-tip">⚠️ 数据基于 S19【棱彩音乐盛典】公开情报整理的<b>精简示例库</b>；配方、海克斯与阵容强度以游戏内实际为准。版本更新时直接修改 Rust 源码「DATA 数据区」（src-tauri/src/engine.rs）即可。局面快照自动保存在本机。</div>
+</div>
+
+<script>
+/* ═══ 状态与持久化 ═══ */
+const state = { items:{}, crafted:[], chosen:[], pending:[], stage:"3-2", streak:"none" };
+const LS_KEY = "tftLiveGuideS19";
+
+const BASICS = {
+  sword:{n:"暴风大剑", e:"⚔️", c:"#e5534b", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_bfsword.png"},
+  bow:{n:"反曲之弓", e:"🏹", c:"#ffb02e", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_recurvebow.png"},
+  rod:{n:"无用大棒", e:"🪄", c:"#a26bff", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_needlesslylargerod.png"},
+  tear:{n:"女神之泪", e:"💧", c:"#4ea1ff", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_tearofthegoddess.png"},
+  vest:{n:"锁子甲", e:"🛡️", c:"#9aa7bd", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_chainvest.png"},
+  cloak:{n:"负极斗篷", e:"🧿", c:"#3fd0c9", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_negatroncloak.png"},
+  belt:{n:"巨人腰带", e:"❤️", c:"#3ecf8e", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_giantsbelt.png"},
+  glove:{n:"拳套", e:"🥊", c:"#ff6fa5", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_sparringgloves.png"},
+  shovel:{n:"金铲铲", e:"🥄", c:"#f0b23e", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_spatula.png"},
+  pan:{n:"金锅锅", e:"🍳", c:"#e88b3e", ico:"https://game.gtimg.cn/images/lol/act/img/tft/equip/da_component_fryingpan.png"},
+};
+const BASIC_IDS = Object.keys(BASICS);
+// 海克斯目录由后端提供目录项（名称/稀有度）用于录入界面
+let AUGMENTS_META = [];
+const TIER_CN = { silver:"银", gold:"金", prism:"彩" };
+
+const invoke = window.__TAURI__ && window.__TAURI__.core ? window.__TAURI__.core.invoke : null;
+
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){ try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s) Object.assign(state, s); }catch(e){} }
+
+/* ═══ 引擎调用（Rust）═══ */
+let rec = null;
+let seq = 0;
+async function refreshRecs(){
+  if(!invoke){ document.getElementById("backendWarn").style.display = "block"; return; }
+  const mySeq = ++seq;
+  try{
+    const r = await invoke("recommend", { state: {
+      items: state.items, chosen: state.chosen, pending: state.pending,
+      stage: state.stage, streak: state.streak, crafted: state.crafted
+    }});
+    if(mySeq !== seq) return; // 只应用最新一次请求结果
+    rec = r;
+    renderRecs();
+  }catch(e){
+    console.error("引擎调用失败:", e);
+  }
+}
+
+/* ═══ 一键合成（散件扣除在后端统一校验，材料不足自动跳过）═══ */
+async function doCraft(keys){
+  if(!invoke || !keys || !keys.length) return;
+  try{
+    const r = await invoke("apply_craft", { state: {
+      items: state.items, chosen: state.chosen, pending: state.pending,
+      stage: state.stage, streak: state.streak, crafted: state.crafted
+    }, keys });
+    state.items = r.state.items;
+    state.crafted = r.state.crafted;
+    save(); renderInv(); renderCrafted(); refreshRecs();
+    if(r.skipped.length) console.warn("材料不足/已持有，跳过:", r.skipped);
+  }catch(e){ console.error("合成失败:", e); }
+}
+
+/* ═══ 渲染：录入区 ═══ */
+let invStep = 1;
+
+function renderInv(){
+  const grid = document.getElementById("invGrid");
+  grid.innerHTML = "";
+  BASIC_IDS.forEach(b=>{
+    const cnt = state.items[b]||0;
+    const btn = document.createElement("div");
+    btn.className = "item-btn" + (cnt>0?" has":"");
+    btn.innerHTML = `${BASICS[b].ico?`<img class="item-ico" src="${BASICS[b].ico}">`:`<span style="font-size:18px">${BASICS[b].e}</span>`}
+      <span>${BASICS[b].n}</span><span class="cnt">${cnt}</span>`;
+    btn.style.borderColor = cnt>0 ? BASICS[b].c : "";
+    btn.title = "左键 +" + invStep + "，右键 -1";
+    btn.onclick = ()=>{ state.items[b]=(state.items[b]||0)+invStep; save(); renderInv(); refreshRecs(); };
+    btn.oncontextmenu = (e)=>{
+      e.preventDefault();
+      if((state.items[b]||0)>0){
+        state.items[b]--; if(state.items[b]<=0) delete state.items[b];
+        save(); renderInv(); refreshRecs();
+      }
+    };
+    grid.appendChild(btn);
+  });
+  const held = document.getElementById("heldList");
+  const list = BASIC_IDS.filter(b=>(state.items[b]||0)>0);
+  if(!list.length){ held.innerHTML = `<span class="empty-tip">尚未录入装备 —— 例如开局野怪掉落 / 选秀拿的散件</span>`; }
+  else{
+    held.innerHTML = "";
+    list.forEach(b=>{
+      const n = state.items[b];
+      for(let i=0;i<n;i++){
+        const chip = document.createElement("span");
+        chip.className = "chip"; chip.style.cssText = `background:${BASICS[b].c}22;border-color:${BASICS[b].c};color:${BASICS[b].c}`;
+        chip.innerHTML = `${BASICS[b].ico?`<img class="chip-ico" src="${BASICS[b].ico}">`:BASICS[b].e+" "} ${BASICS[b].n} <b>×</b>`;
+        chip.title = "点击移除一件";
+        chip.onclick = ()=>{ state.items[b]--; if(state.items[b]<=0) delete state.items[b]; save(); renderInv(); refreshRecs(); };
+        held.appendChild(chip);
+      }
+    });
+  }
+}
+const pickState = { chosen:{q:"",tier:"all"}, pending:{q:"",tier:"all"} };
+
+/* ═══ 已持有装备（成品录入，官方全目录）═══ */
+let ITEMS_META = [];
+let craftedQ = "";
+const CAT_CN = { craft:"成装", artifact:"奥恩神器", radiant:"光明装备", support:"辅助装备", unique:"专属装备" };
+const CAT_ORDER = ["craft", "artifact", "radiant", "support", "unique"];
+
+function renderCrafted(){
+  const grid = document.getElementById("craftedGrid");
+  const chips = document.getElementById("craftedChips");
+  if(!grid) return;
+  const q = craftedQ.trim().toLowerCase();
+  const list = state.crafted;
+  const items = ITEMS_META.filter(it=>!q || it.n.toLowerCase().includes(q) || it.k===q);
+  if(!items.length){ grid.innerHTML = `<span class="empty-tip">${ITEMS_META.length?"没有匹配的装备":"装备目录加载中…"}</span>`; }
+  else{
+    grid.innerHTML = "";
+    // 按分类分区渲染（搜索命中时仍保持分区结构）
+    for(const cat of CAT_ORDER){
+      const group = items.filter(it=>it.cat===cat);
+      if(!group.length) continue;
+      const head = document.createElement("div");
+      head.className = "crafted-cat-head";
+      head.textContent = CAT_CN[cat] || cat;
+      grid.appendChild(head);
+      group.forEach(it=>{
+        const d = document.createElement("div");
+        d.className = "hex-item" + (list.includes(it.k) ? " dis":"");
+        const tip = it.recipe ? `${it.n} = ${it.recipe}` : `${it.n}（不可合成）`;
+        d.title = it.desc ? `${tip}\n${it.desc}` : tip;
+        d.innerHTML = `${it.icon?`<img loading="lazy" src="${it.icon}">`:`<span class="hex-fallback t-gold">${(it.n||"?")[0]}</span>`}<span class="hn">${it.n}</span>`;
+        d.onclick = ()=>{
+          if(list.includes(it.k)) return;
+          state.crafted.push(it.k); save();
+          renderCrafted(); refreshRecs();
+        };
+        grid.appendChild(d);
+      });
+    }
+  }
+  if(!list.length){ chips.innerHTML = `<span class="empty-tip">还没有成装 —— 野怪掉落合成 / 选秀成品可在这里录入</span>`; }
+  else{
+    chips.innerHTML = "";
+    list.forEach(k=>{
+      const meta = ITEMS_META.find(it=>it.k===k);
+      const chip = document.createElement("span");
+      chip.className = "chip t-gold";
+      chip.innerHTML = `${meta&&meta.icon?`<img class="chip-ico" src="${meta.icon}">`:"🔨 "}${meta?meta.n:k} <b>✕</b>`;
+      chip.title = meta ? `${meta.n}（已按需求满足计）｜点击移除` : "点击移除";
+      chip.onclick = ()=>{ state.crafted = list.filter(x=>x!==k); save(); renderCrafted(); refreshRecs(); };
+      chips.appendChild(chip);
+    });
+  }
+}
+
+function renderHexGrid(gridId, key){
+  const grid = document.getElementById(gridId);
+  if(!grid) return;
+  const st = pickState[key];
+  const list = state[key];
+  const q = st.q.trim().toLowerCase();
+  const items = AUGMENTS_META.filter(a=>
+    (st.tier==="all" || a.tier===st.tier) &&
+    (!q || a.n.toLowerCase().includes(q) || (a.desc||"").toLowerCase().includes(q)));
+  if(!items.length){ grid.innerHTML = `<span class="empty-tip">没有匹配的海克斯</span>`; return; }
+  grid.innerHTML = "";
+  items.forEach(a=>{
+    const d = document.createElement("div");
+    d.className = "hex-item" + (list.includes(a.id)||list.length>=3 ? " dis":"");
+    d.title = a.desc || a.n;
+    d.innerHTML = `${a.icon?`<img loading="lazy" src="${a.icon}">`:`<span class="hex-fallback t-${a.tier}">${(a.n||"?")[0]}</span>`}<span class="hn">${a.n}</span>`;
+    d.onclick = ()=>{
+      if(list.includes(a.id) || list.length>=3) return;
+      state[key].push(a.id); save();
+      renderHexSection(key==="chosen"?"chosenChips":"pendingChips", key==="chosen"?"chosenGrid":"pendingGrid",
+        key==="chosen"?"chosenCnt":"pendingCnt", key, 3);
+      refreshRecs();
+    };
+    grid.appendChild(d);
+  });
+}
+function renderHexSection(chipsId, gridId, cntId, key, max){
+  const chips = document.getElementById(chipsId);
+  const list = state[key];
+  document.getElementById(cntId).textContent = `${list.length}/${max}`;
+  if(!list.length){
+    chips.innerHTML = `<span class="empty-tip">${key==="chosen"?"还没选海克斯 —— 影响阵容方向判断":"点击下方图标录入本轮出现的待选项"}</span>`;
+  } else {
+    chips.innerHTML = "";
+    list.forEach(id=>{
+      const meta = AUGMENTS_META.find(a=>a.id===id);
+      const chip = document.createElement("span");
+      chip.className = "chip t-" + (meta?meta.tier:"gold");
+      chip.innerHTML = `${meta&&meta.icon?`<img class="chip-ico" src="${meta.icon}">`:""}${meta?meta.n:id} <b>✕</b>`;
+      chip.title = "点击移除";
+      chip.onclick = ()=>{ state[key] = list.filter(x=>x!==id); save(); renderHexSection("chosenChips","chosenGrid","chosenCnt","chosen",3); renderHexSection("pendingChips","pendingGrid","pendingCnt","pending",3); refreshRecs(); };
+      chips.appendChild(chip);
+    });
+  }
+  renderHexGrid(gridId, key);
+}
+
+/* ═══ 渲染：推荐区（数据来自 Rust）═══ */
+function renderRecs(){
+  if(!rec) return;
+  // 阵容
+  const box = document.getElementById("compBox");
+  if(!rec.has_input || !rec.comps.length){
+    box.innerHTML = `<span class="empty-tip">录入已选海克斯或装备后，这里会给出阵容方向匹配。</span>`;
+  } else {
+    box.innerHTML = "";
+    rec.comps.forEach((c,i)=>{
+      const color = i===0 ? "var(--gold)" : i===1 ? "var(--blue)" : "var(--sub)";
+      const coresHtml = c.cores.map(core=>{
+        const items = core.items.map(it=>
+          `<span class="mini-item ${it.state}" title="${it.recipe}">${it.icon?`<img class="mi-ico" src="${it.icon}">`:""}${it.name}</span>`).join("");
+        return `<div class="core"><span class="role">${core.role_label}</span>
+          <span class="uname">${core.u}</span><span class="items">${items}</span></div>`;
+      }).join("");
+      const rosterHtml = c.roster.map(r=>{
+        const cls = r.kind==="core" ? "ro-core" : r.kind==="trans" ? "ro-trans" : "ro-fill";
+        return `<span class="roster-chip ${cls}" title="${r.note}">${r.name}<i>${r.cost}</i><em>${r.note}</em></span>`;
+      }).join("");
+      const d = document.createElement("div");
+      d.className = "comp-card";
+      d.innerHTML = `
+        <div class="comp-top">
+          <span class="rank-no ${i===0?"r1":""}">${i+1}</span>
+          <span class="name" style="color:${i===0?"var(--gold)":""}">${c.name}</span>
+          <span class="tier-badge">${c.tier}</span>
+          <div class="score-bar"><i style="width:${c.total}%;background:${color}"></i></div>
+          <span class="score-num">${c.total}</span>
+        </div>
+        <div class="traits">${c.breaks.map(t=>`<span class="trait">${t}</span>`).join("")}</div>
+        <div class="cores">${coresHtml}</div>
+        <div class="roster-label">🛒 需要留的卡（<span style="color:var(--gold)">核心</span> / <span style="color:var(--blue)">过渡</span> / 挂件）</div>
+        <div class="roster">${rosterHtml}</div>
+        <div class="reason">💡 ${c.note}　｜　构成：阵容契合 ${c.hex_pts} + 关键海克斯 ${c.key_pts} + 装备契合 ${c.item_pts} + 阶段适配 ${c.stage_pts}</div>`;
+      box.appendChild(d);
+    });
+  }
+  // 海克斯评分
+  const rank = document.getElementById("augRank");
+  if(!rec.augs.length){
+    rank.innerHTML = `<span class="empty-tip">在左侧录入本轮待选海克斯（2~3个），这里会即时给出权重评分与优先级。</span>`;
+  } else {
+    rank.innerHTML = "";
+    rec.augs.forEach((a,i)=>{
+      const d = document.createElement("div");
+      d.className = "aug-line";
+      d.style.borderLeft = `3px solid ${i===0?"var(--gold)":"var(--line)"}`;
+      const bd = a.parts.map(p=>{
+        const cls = p.v>0?"plus":p.v<0?"minus":"";
+        return `<span class="${cls}">${p.k} ${p.v>0?"+":""}${p.v}</span>（${p.d}）`;
+      }).join("　·　");
+      d.innerHTML = `<div class="top">
+          <span class="rank-no ${i===0?"r1":""}">${i+1}</span>
+          ${a.icon?`<img class="aug-ico" src="${a.icon}">`:""}
+          <span class="chip t-${a.tier}" style="cursor:default">${a.name}</span>
+          <div class="score-bar"><i style="width:${a.total}%;background:var(--gold)"></i></div>
+          <span class="score-num">${a.total}</span>
+        </div>
+        <div class="breakdown">${bd}</div>
+        ${a.top?`<div class="breakdown"><b style="color:var(--gold)">⭐ 建议：拿「${a.name}」</b> —— ${a.desc}</div>`:""}`;
+      rank.appendChild(d);
+    });
+  }
+  // 拾取
+  const pBox = document.getElementById("pickupBox");
+  if(!rec.has_input){
+    pBox.innerHTML = `<span class="empty-tip">录入装备或已选海克斯后给出拾取建议。</span>`;
+  } else if(!rec.pickup.length){
+    pBox.innerHTML = `<span class="empty-tip">当前需求已基本满足，优先拿核心成装的缺件。</span>`;
+  } else {
+    pBox.innerHTML = "";
+    rec.pickup.forEach((p,i)=>{
+      const d = document.createElement("div");
+      d.className = "prio-item craft-half";
+      d.innerHTML = `<span class="idx">${i+1}</span>
+        <span style="color:${p.color}">${BASICS[p.id]&&BASICS[p.id].ico?`<img class="chip-ico" src="${BASICS[p.id].ico}">`:p.emoji+" "} ${p.name}</span>
+        <span class="why">${p.reason}</span>`;
+      pBox.appendChild(d);
+    });
+  }
+  // 合成
+  const cBox = document.getElementById("craftBox");
+  cBox.innerHTML = "";
+  if(rec.craft.now.length || rec.craft.half.length){
+    rec.craft.now.forEach(x=>{
+      const d = document.createElement("div");
+      d.className = "prio-item craft-ok";
+      d.innerHTML = `<span class="idx">✦</span><span>${x.icon?`<img class="mi-ico" src="${x.icon}">`:""}${x.name}</span>
+        <span class="why">材料齐，优先合成给${x.who}</span>
+        <button class="tier-tab craft-btn" data-k="${x.k}">合成</button>`;
+      d.title = x.recipe + "（合成会消耗背包散件）";
+      d.querySelector(".craft-btn").onclick = (e)=>{ e.stopPropagation(); doCraft([x.k]); };
+      cBox.appendChild(d);
+    });
+    rec.craft.half.forEach(x=>{
+      const d = document.createElement("div");
+      d.className = "prio-item craft-half";
+      d.innerHTML = `<span class="idx">✦</span><span>${x.icon?`<img class="mi-ico" src="${x.icon}">`:""}${x.name}</span>
+        <span class="why">还差 ${x.miss}（${x.who}需求）</span>`;
+      d.title = x.recipe;
+      cBox.appendChild(d);
+    });
+  } else {
+    cBox.innerHTML = `<span class="empty-tip">还没有可推进的成装缺件 —— 先按拾取优先级攒散件。</span>`;
+  }
+  // 铲子提示
+  document.getElementById("shovelTip").innerHTML = rec.shovel_tip || "";
+}
+
+/* ═══ 复盘模式（ReplaySource）═══ */
+const SAMPLE_REPLAY = {
+  battle_id: 1767100000123,
+  game_match_type_name: "标准排位",
+  set_name: "S19 棱彩音乐盛典",
+  duration: 1920,
+  specific_user_battle: { nickname: "丸子龙", ranking: 2, lp_delta: 15 },
+  member_battle_list: [
+    { nickname: "丸子龙", ranking: 2,
+      hex_buff_list: [
+        { name: "真实伤害纹章", desc: "获得1个[真实伤害]纹章，[真实伤害]弈子技能附带真实伤害" },
+        { name: "星界赐福", desc: "你的弈子获得全能回复与最大生命加成" },
+        { name: "珠光莲花", desc: "[珠光莲花]：技能可以暴击" }],
+      buff_list: [{ name: "真实伤害" }, { name: "舞者" }, { name: "护卫" }],
+      statistical_data: { survival_round: "4-6", win_round: 7, damage_to_players: 8200,
+        remaining_gold_coins: "34", chess_worth: 62, level: 6, max_con_win: 4, max_con_lose: 1 },
+      piece_list: [
+        { hero_name: "亚索", picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", piece_id: 301, star_num: 3, piece_price: 4,
+          equip_list: [{ equip_id: 7051, equip_name: "死亡之舞", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/7051.png" },
+                       { equip_id: 6035, equip_name: "三相之力", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6035.png" },
+                       { equip_id: 6077, equip_name: "伏击之爪", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6077.png" }] },
+        { hero_name: "阿利斯塔", picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_alistar.jpg", piece_id: 311, star_num: 2, piece_price: 3,
+          equip_list: [{ equip_id: 6102, equip_name: "荆棘背心", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6102.png" }] },
+        { hero_name: "阿卡丽", picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_akali.jpg", piece_id: 321, star_num: 2, piece_price: 5,
+          equip_list: [{ equip_id: 6160, equip_name: "海克斯科技枪刃", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6160.png" }] }],
+      piece_list_price: 62,
+      charts: { x_label_values: ["2-1","2-2","2-3","2-4","3-1","3-2","3-3","3-4","4-1","4-2"],
+        values_left: [
+          { title: "血量", dataArray: [100,100,100,100,100,100,100,93,80,80] },
+          { title: "金钱", dataArray: [2,4,8,11,16,22,26,30,26,34] },
+          { title: "人口", dataArray: [30,30,30,40,40,50,50,50,60,60] }], values_right: [] },
+      reviews: [
+        { number: "2-3", is_win: true,
+          discs_bottom_info: { nick_name: "丸子龙", is_win: true, lost_blood: 0, blood: 100, money: 8,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", piece_id: 301, star_num: 2,
+                             equip_list: [{ equip_id: 7051, equip_name: "死亡之舞", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/7051.png" }] },
+                         "2": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_alistar.jpg", piece_id: 311, star_num: 1, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", hero_name: "亚索", value: 4100 }] } } },
+          discs_top_info: { nick_name: "对手·小美", is_win: false, lost_blood: 4, blood: 96, money: 5,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_garen.jpg", piece_id: 901, star_num: 2, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_garen.jpg", hero_name: "盖伦", value: 3100 }] } } } },
+        { number: "3-2", is_win: true,
+          discs_bottom_info: { nick_name: "丸子龙", is_win: true, lost_blood: 0, blood: 100, money: 22,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", piece_id: 301, star_num: 2,
+                             equip_list: [{ equip_id: 7051, equip_name: "死亡之舞", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/7051.png" },
+                                          { equip_id: 6035, equip_name: "三相之力", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6035.png" }] },
+                         "2": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_alistar.jpg", piece_id: 311, star_num: 2, equip_list: [] },
+                         "3": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_akali.jpg", piece_id: 321, star_num: 1, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", hero_name: "亚索", value: 5200 }] } } },
+          discs_top_info: { nick_name: "对手·老K", is_win: false, lost_blood: 5, blood: 88, money: 12,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_jinx.jpg", piece_id: 902, star_num: 1, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_jinx.jpg", hero_name: "金克丝", value: 2900 }] } } } },
+        { number: "3-4", is_win: false,
+          discs_bottom_info: { nick_name: "丸子龙", is_win: false, lost_blood: 7, blood: 93, money: 30,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", piece_id: 301, star_num: 2,
+                             equip_list: [{ equip_id: 7051, equip_name: "死亡之舞", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/7051.png" },
+                                          { equip_id: 6035, equip_name: "三相之力", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6035.png" }] },
+                         "2": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_alistar.jpg", piece_id: 311, star_num: 2, equip_list: [] },
+                         "3": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_akali.jpg", piece_id: 321, star_num: 1, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", hero_name: "亚索", value: 4800 }] } } },
+          discs_top_info: { nick_name: "对手·小美", is_win: true, lost_blood: 0, blood: 97, money: 9,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_garen.jpg", piece_id: 901, star_num: 3, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_garen.jpg", hero_name: "盖伦", value: 4600 }] } } } },
+        { number: "4-1", is_win: false,
+          discs_bottom_info: { nick_name: "丸子龙", is_win: false, lost_blood: 13, blood: 80, money: 26,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", piece_id: 301, star_num: 2,
+                             equip_list: [{ equip_id: 7051, equip_name: "死亡之舞", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/7051.png" },
+                                          { equip_id: 6035, equip_name: "三相之力", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6035.png" }] },
+                         "2": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_alistar.jpg", piece_id: 311, star_num: 2, equip_list: [] },
+                         "3": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_akali.jpg", piece_id: 321, star_num: 2, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", hero_name: "亚索", value: 5100 }] } } },
+          discs_top_info: { nick_name: "对手·老K", is_win: true, lost_blood: 0, blood: 92, money: 20,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_jinx.jpg", piece_id: 902, star_num: 2, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_jinx.jpg", hero_name: "金克丝", value: 5400 }] } } } },
+        { number: "4-2", is_win: true,
+          discs_bottom_info: { nick_name: "丸子龙", is_win: true, lost_blood: 0, blood: 80, money: 34,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", piece_id: 301, star_num: 3,
+                             equip_list: [{ equip_id: 7051, equip_name: "死亡之舞", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/7051.png" },
+                                          { equip_id: 6035, equip_name: "三相之力", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6035.png" },
+                                          { equip_id: 6077, equip_name: "伏击之爪", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6077.png" }] },
+                         "2": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_alistar.jpg", piece_id: 311, star_num: 2,
+                             equip_list: [{ equip_id: 6102, equip_name: "荆棘背心", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6102.png" }] },
+                         "3": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_akali.jpg", piece_id: 321, star_num: 2,
+                             equip_list: [{ equip_id: 6160, equip_name: "海克斯科技枪刃", equip_img: "https://game.gtimg.cn/images/lol/act/img/tft/6160.png" }] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_yasuo.jpg", hero_name: "亚索", value: 7300 }] } } },
+          discs_top_info: { nick_name: "对手·小美", is_win: false, lost_blood: 9, blood: 88, money: 15,
+            piece_map: { "1": { picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_garen.jpg", piece_id: 901, star_num: 3, equip_list: [] } },
+            menu: { tab_left: { list: [{ picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_garen.jpg", hero_name: "盖伦", value: 5000 }] } } } }],
+      stages: [{ round_list: [
+        { round: "2-1", is_win: true, hp_change: 0 }, { round: "2-2", is_win: true, hp_change: 0 },
+        { round: "2-3", is_win: true, hp_change: 0 }, { round: "2-4", is_win: true, hp_change: 0 },
+        { round: "3-1", is_win: true, hp_change: 0 }, { round: "3-2", is_win: true, hp_change: 0 },
+        { round: "3-3", is_win: true, hp_change: 0 }, { round: "3-4", is_win: false, hp_change: -7 },
+        { round: "4-1", is_win: false, hp_change: -13 }, { round: "4-2", is_win: true, hp_change: 0 }] }] },
+    { nickname: "对手·小美", ranking: 1,
+      hex_buff_list: [{ name: "护卫纹章" }], buff_list: [{ name: "护卫" }],
+      statistical_data: { survival_round: "7-1", win_round: 9, remaining_gold_coins: "8", chess_worth: 71, level: 8 },
+      piece_list: [{ hero_name: "盖伦", picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_garen.jpg", piece_id: 901, star_num: 3, piece_price: 5, equip_list: [] }],
+      charts: { x_label_values: [], values_left: [], values_right: [] } },
+    { nickname: "对手·老K", ranking: 8,
+      hex_buff_list: [{ name: "刷新.exe" }], buff_list: [{ name: "爵士乐" }],
+      statistical_data: { survival_round: "5-2", win_round: 3, remaining_gold_coins: "0", chess_worth: 40, level: 5 },
+      piece_list: [{ hero_name: "金克丝", picture: "https://game.gtimg.cn/images/lol/act/img/tft/head_jinx.jpg", piece_id: 902, star_num: 2, piece_price: 4, equip_list: [] }],
+      charts: { x_label_values: [], values_left: [], values_right: [] } }],
+};
+
+let replay = { json: "", match: null, idx: 0 };
+
+function setMode(mode){
+  document.body.classList.toggle("replay", mode === "replay");
+  document.getElementById("btnViewLive").className = mode === "live" ? "primary" : "";
+  document.getElementById("btnViewReplay").className = mode === "replay" ? "primary" : "";
+}
+
+function clearRightPanels(){
+  document.getElementById("compBox").innerHTML = `<span class="empty-tip">解析对局后，这里给出该回合的引擎推荐。</span>`;
+  document.getElementById("augRank").innerHTML = `<span class="empty-tip">该回合的已选海克斯会参与阵容评分（复盘模式无待选海克斯）。</span>`;
+  document.getElementById("pickupBox").innerHTML = `<span class="empty-tip">基于该回合持有的装备拆解结果。</span>`;
+  document.getElementById("craftBox").innerHTML = "";
+  document.getElementById("shovelTip").innerHTML = "";
+}
+
+async function refreshReplayRecs(){
+  try{
+    rec = await invoke("replay_recommend", { json: replay.json, idx: replay.idx });
+    renderRecs();
+  }catch(e){
+    document.getElementById("replayMeta").innerHTML = `<span style="color:var(--red)">引擎复盘失败：${e}</span>`;
+  }
+}
+
+function renderReplayMeta(){
+  const m = replay.match;
+  const augChips = m.augments.map((a,i)=>`<span class="chip t-${i===0?"prism":i===1?"gold":"silver"}" style="cursor:default" title="${m.augment_descs[a]||""}">${a}</span>`).join("");
+  const warn = m.unmatched_items.length
+    ? `<div style="color:var(--gold)">⚠️ 数据库无配方的成装已忽略：${m.unmatched_items.join("、")}（可在 engine.rs DATA 区补充）</div>` : "";
+  document.getElementById("replayMeta").innerHTML =
+    `<div><b>${m.nickname}</b> · 第 <b style="color:var(--gold)">${m.rank}</b> 名 · ${m.mode} · ${m.season} · ${m.players}人对局${m.level?` · ${m.level}级`:""}</div>
+     <div class="board-units">${augChips}</div>${warn}`;
+}
+
+function renderRoundState(){
+  const m = replay.match;
+  const rd = m.rounds[replay.idx];
+  document.getElementById("roundSlider").value = replay.idx;
+  document.getElementById("roundLabel").textContent = rd.round;
+  const res = rd.result ? `<span class="${rd.result==="胜"?"win":"lose"}">${rd.result}</span>` : "—";
+  const streakTxt = rd.streak_len >= 2 ? (rd.streak_kind==="win"?"连胜":"连败") + rd.streak_len : "均势";
+  const basicChips = Object.entries(rd.held).map(([id,n])=>{
+    const b = BASICS[id]||{e:"❔",n:id,c:"#888"};
+    return `<span class="chip" style="cursor:default;background:${b.c}22;border-color:${b.c};color:${b.c}">${b.ico?`<img class="chip-ico" src="${b.ico}">`:b.e+" "}${b.n}${n>1?"×"+n:""}</span>`;
+  }).join("");
+  const hexChips = rd.chosen.map(n=>`<span class="rs-chip">💎 ${n}</span>`).join("");
+  const units = rd.board.map(u=>`<span class="bu">${u.name} <span class="st">${"★".repeat(u.star)}</span>${u.items.length?` <span class="it">[${u.items.join("/")}]</span>`:""}</span>`).join("");
+  document.getElementById("roundState").innerHTML =
+    `<div class="round-state">
+       <span class="rs-chip">回合 <b>${rd.round}</b></span>
+       <span class="rs-chip">血量 <b>${rd.hp??"—"}</b></span>
+       <span class="rs-chip">金币 <b>${rd.gold??"—"}</b></span>
+       <span class="rs-chip">人口 <b>${rd.pop??"—"}</b></span>
+       <span class="rs-chip">${rd.is_pvp?`对战 <b class="${rd.result==="胜"?"win":"lose"}">${res}</b>${rd.opponent?` vs ${rd.opponent}`:""}`:"野怪/选秀回合"}</span>
+       <span class="rs-chip">节奏 <b>${streakTxt}</b></span>
+     </div>
+     ${hexChips?`<div class="round-state">${hexChips}</div>`:""}
+     ${basicChips?`<div class="round-state"><span class="rs-chip">已投入装备（拆解为组件）：</span>${basicChips}</div>`:`<div class="round-state"><span class="rs-chip" style="color:var(--sub)">该回合暂无上场装备</span></div>`}
+     ${units?`<div class="round-state"><span class="rs-chip">场上阵容：</span></div><div class="board-units">${units}</div>`:""}`;
+  const tl = m.item_timeline.map(t=>`${t.item} → <b style="color:var(--gold)">${t.round}</b>（${t.hero}）`).join("　·　");
+  document.getElementById("itemTimeline").innerHTML = tl ? `🕐 装备首次上场时间线：${tl}` : "";
+}
+
+async function parseReplay(json){
+  const meta = document.getElementById("replayMeta");
+  meta.innerHTML = `<span style="color:var(--sub)">解析中……</span>`;
+  try{
+    const m = await invoke("replay_parse", { json });
+    replay.json = json;
+    replay.match = m;
+    replay.idx = Math.max(0, m.rounds.findIndex(r => r.board.length > 0));
+    document.getElementById("replayRoundCtl").style.display = "block";
+    document.getElementById("roundSlider").max = m.rounds.length - 1;
+    document.getElementById("replayNote").textContent = m.note;
+    renderReplayMeta();
+    renderRoundState();
+    refreshReplayRecs();
+  }catch(e){
+    meta.innerHTML = `<span style="color:var(--red)">解析失败：${e}</span>`;
+    document.getElementById("replayRoundCtl").style.display = "none";
+  }
+}
+
+function bindReplay(){
+  document.getElementById("btnViewLive").onclick = ()=>setMode("live");
+  document.getElementById("btnViewReplay").onclick = ()=>{ setMode("replay"); if(replay.match){ renderReplayMeta(); renderRoundState(); } };
+  document.getElementById("btnReplayParse").onclick = ()=>{
+    const json = document.getElementById("replayJson").value.trim();
+    if(!json){ document.getElementById("replayMeta").innerHTML = `<span style="color:var(--gold)">请先粘贴 JSON，或点「填入示例对局」。</span>`; return; }
+    parseReplay(json);
+  };
+  document.getElementById("btnReplaySample").onclick = ()=>{
+    document.getElementById("replayJson").value = JSON.stringify(SAMPLE_REPLAY);
+    parseReplay(JSON.stringify(SAMPLE_REPLAY));
+  };
+  document.getElementById("btnReplayClear").onclick = ()=>{
+    replay = { json:"", match:null, idx:0 };
+    document.getElementById("replayJson").value = "";
+    document.getElementById("replayMeta").innerHTML = "";
+    document.getElementById("replayNote").textContent = "";
+    document.getElementById("itemTimeline").innerHTML = "";
+    document.getElementById("replayRoundCtl").style.display = "none";
+    clearRightPanels();
+  };
+
+  // ── 数据更新检查 ──
+  document.getElementById("btnUpdateCheck").onclick = async ()=>{
+    const out = document.getElementById("updateResult");
+    const btn = document.getElementById("btnUpdateCheck");
+    btn.disabled = true;
+    out.textContent = "⏳ 正在连接官方数据源…";
+    out.style.color = "var(--sub)";
+    try{
+      const r = await invoke("check_data_update");
+      if(r.up_to_date){
+        out.textContent = `✅ 数据已是最新（v${r.local}，${r.checked_at} 核对）`;
+        out.style.color = "#3ecf8e";
+      }else{
+        out.innerHTML = `⚠️ 官方已有新版：海克斯 v${r.online_hex} / 装备 v${r.online_equip}（本地 v${r.local}）。<b style="color:var(--gold)">请让 AI 重新生成数据文件并重建应用。</b>`;
+        out.style.color = "var(--gold)";
+      }
+    }catch(e){
+      out.textContent = "❌ 检查失败：" + e + "（网络问题或官方接口变更，本地数据仍可正常使用）";
+      out.style.color = "#e5534b";
+    }
+    btn.disabled = false;
+  };
+  const slider = document.getElementById("roundSlider");
+  slider.oninput = ()=>{ replay.idx = Number(slider.value); renderRoundState(); refreshReplayRecs(); };
+  document.getElementById("btnPrevRound").onclick = ()=>{ if(replay.idx>0){ replay.idx--; renderRoundState(); refreshReplayRecs(); } };
+  document.getElementById("btnNextRound").onclick = ()=>{ if(replay.match && replay.idx < replay.match.rounds.length-1){ replay.idx++; renderRoundState(); refreshReplayRecs(); } };
+}
+
+/* ═══ 初始化 ═══ */
+(function init(){
+  const sel = document.getElementById("stageSel");
+  ["2-1","2-5","3-1","3-2","3-5","4-1","4-2","4-5","5-1","5-2","6-1","6-2","7+"].forEach(s=>{
+    sel.insertAdjacentHTML("beforeend", `<option value="${s}">${s} 阶段</option>`);
+  });
+  sel.onchange = ()=>{ state.stage = sel.value; save(); refreshRecs(); };
+  const st = document.getElementById("streakSel");
+  st.onchange = ()=>{ state.streak = st.value; save(); refreshRecs(); };
+
+  ["chosen","pending"].forEach(key=>{
+    const gridId = key==="chosen"?"chosenGrid":"pendingGrid";
+    const searchId = key==="chosen"?"chosenSearch":"pendingSearch";
+    const search = document.getElementById(searchId);
+    search.oninput = ()=>{ pickState[key].q = search.value; renderHexGrid(gridId,key); };
+    document.querySelectorAll(`.tier-tab[data-for="${key}"]`).forEach(b=>{
+      b.onclick = ()=>{
+        pickState[key].tier = b.dataset.tier;
+        document.querySelectorAll(`.tier-tab[data-for="${key}"]`).forEach(x=>x.classList.toggle("on",x===b));
+        renderHexGrid(gridId,key);
+      };
+    });
+  });
+  document.getElementById("btnReset").onclick = ()=>{
+    state.items={}; state.crafted=[]; state.chosen=[]; state.pending=[]; state.stage="3-2"; state.streak="none";
+    document.getElementById("stageSel").value="3-2"; document.getElementById("streakSel").value="none";
+    save(); renderInv(); renderCrafted(); renderHexSection("chosenChips","chosenGrid","chosenCnt","chosen",3);
+    renderHexSection("pendingChips","pendingGrid","pendingCnt","pending",3); refreshRecs();
+  };
+  document.getElementById("btnDemo").onclick = ()=>{
+    state.items = {sword:2, bow:1, belt:1, glove:1};
+    state.crafted = ["deathblade"]; // 示例：前期已合成死亡之刃
+    state.chosen = ["zzZhen","starbless"];
+    state.pending = ["oneSweep","treasureBag","zzWuzhe"];
+    state.stage = "3-2"; state.streak = "win";
+    document.getElementById("stageSel").value="3-2"; document.getElementById("streakSel").value="win";
+    save(); renderInv(); renderCrafted(); renderHexSection("chosenChips","chosenGrid","chosenCnt","chosen",3);
+    renderHexSection("pendingChips","pendingGrid","pendingCnt","pending",3); refreshRecs();
+  };
+
+  load();
+  bindReplay();
+  setMode("live");
+  // 海克斯目录：后端全量库（官方 350 条 + 手写精调 22 条），失败时退回手写子集
+  AUGMENTS_META = [
+    {id:"equipAdvent",n:"基础装备大冒险",tier:"silver"},{id:"didiBlock",n:"嘀嘀街区",tier:"silver"},
+    {id:"aegis",n:"能量圣杯",tier:"silver"},{id:"starbless",n:"星界赐福",tier:"silver"},
+    {id:"oneSweep",n:"一波带走俩",tier:"silver"},{id:"staffCraft",n:"杖之工匠",tier:"silver"},
+    {id:"compound",n:"利滚利",tier:"gold"},{id:"buyout",n:"买定离手",tier:"gold"},
+    {id:"didiBall",n:"嘀嘀彩球",tier:"gold"},{id:"treasureBag",n:"百宝袋",tier:"gold"},
+    {id:"pearls",n:"珠光莲花",tier:"gold"},{id:"refreshExe",n:"刷新.exe",tier:"gold"},
+    {id:"prismTicket",n:"棱彩门票",tier:"gold"},{id:"twinCity",n:"双城赢家",tier:"gold"},
+    {id:"unexpected",n:"意料之中的意外",tier:"gold"},
+    {id:"zzZhen",n:"真实伤害纹章",tier:"prism"},{id:"zzJueshi",n:"爵士乐纹章",tier:"prism"},
+    {id:"zzXin",n:"心之钢纹章",tier:"prism"},{id:"zzKda",n:"K/DA纹章",tier:"prism"},
+    {id:"zzBianwu",n:"编舞师纹章",tier:"prism"},{id:"zzHuwei",n:"护卫纹章",tier:"prism"},
+    {id:"zzYinyue",n:"音乐制作人纹章",tier:"prism"},{id:"zzZhuzai",n:"主宰纹章",tier:"prism"},
+    {id:"zzWuzhe",n:"舞者纹章",tier:"prism"},{id:"tourXin",n:"棱彩巡演:心之钢",tier:"prism"},
+  ];
+  if(invoke){
+    invoke("augments_list").then(list=>{
+      AUGMENTS_META = list.map(a=>({id:a.k, n:a.n, tier:a.tier, icon:a.icon, desc:a.desc}));
+      renderHexSection("chosenChips","chosenGrid","chosenCnt","chosen",3);
+      renderHexSection("pendingChips","pendingGrid","pendingCnt","pending",3);
+    }).catch(e=>console.error("海克斯目录加载失败，使用内置子集:", e));
+    invoke("items_list").then(list=>{
+      ITEMS_META = list.map(it=>({k:it.k, n:it.n, icon:it.icon, recipe:it.recipe, cat:it.cat, desc:it.desc}));
+      renderCrafted();
+    }).catch(e=>console.error("装备目录加载失败:", e));
+  }
+
+  document.getElementById("craftedSearch").oninput = e=>{ craftedQ = e.target.value; renderCrafted(); };
+  document.getElementById("stepBtn").onclick = ()=>{
+    invStep = invStep === 1 ? 5 : 1;
+    const btn = document.getElementById("stepBtn");
+    btn.textContent = "+" + invStep;
+    btn.classList.toggle("on", invStep === 1);
+    renderInv();
+  };
+  document.getElementById("craftAllBtn").onclick = ()=>{
+    const keys = rec && rec.craft ? rec.craft.now.map(x=>x.k) : [];
+    if(!keys.length) return;
+    doCraft(keys);
+  };
+  document.getElementById("stageSel").value = state.stage;
+  document.getElementById("streakSel").value = state.streak;
+  renderInv();
+  renderCrafted();
+  renderHexSection("chosenChips","chosenGrid","chosenCnt","chosen",3);
+  renderHexSection("pendingChips","pendingGrid","pendingCnt","pending",3);
+  refreshRecs();
+})();
+</script>
+</body>
+</html>

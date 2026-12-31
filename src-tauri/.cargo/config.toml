@@ -1,0 +1,3 @@
+[target.x86_64-pc-windows-gnu]
+linker = "C:/Users/许同学/.rustup/toolchains/stable-x86_64-pc-windows-gnu/lib/rustlib/x86_64-pc-windows-gnu/bin/gcc-ld/ld.lld.exe"
+rustflags = ["-C", "linker-flavor=ld"]

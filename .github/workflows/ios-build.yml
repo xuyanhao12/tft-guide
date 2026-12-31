@@ -1,0 +1,68 @@
+name: Build iOS IPA (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src-tauri/**', 'ui/**', '.github/workflows/ios-build.yml']
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (iOS target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Tauri CLI
+        run: |
+          npm install -g @tauri-apps/cli@latest
+          tauri --version
+          tauri ios build --help | grep -E "no-sign|ci" || echo "(help 未列出 no-sign，稍后自动降级)"
+
+      - name: Init iOS project
+        run: tauri ios init
+
+      - name: Build unsigned IPA (preferred: --no-sign)
+        id: build
+        run: |
+          set -o pipefail
+          if tauri ios build --target aarch64 --no-sign --ci; then
+            echo "mode=no-sign" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::--no-sign 不可用，降级为 xcodebuild 手工无签名归档"
+            echo "mode=xcodebuild" >> "$GITHUB_OUTPUT"
+            cd src-tauri/gen/apple
+            xcodebuild -project project.xcodeproj \
+              -scheme "$(ls -d *.xcodeproj | sed 's/.xcodeproj//')_iOS" \
+              -configuration Release -sdk iphoneos \
+              -archivePath ../../build/tft.xcarchive archive \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""
+            mkdir -p Payload
+            cp -R ../../build/tft.xcarchive/Products/Applications/*.app Payload/
+            mkdir -p build/arm64
+            zip -qry "build/arm64/TFTGuide-manual-unsigned.ipa" Payload
+          fi
+
+      - name: Verify IPA structure
+        run: |
+          IPA=$(ls src-tauri/gen/apple/build/arm64/*.ipa | head -1)
+          echo "IPA: $IPA"
+          unzip -l "$IPA" | grep -E "Payload/.*\.app/Info\.plist|Payload/.*\.app/(TFTGuide|.*[^/]+)$" | head -5
+          test -n "$IPA"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: tft-guide-ios-unsigned
+          path: src-tauri/gen/apple/build/arm64/*.ipa
+          if-no-files-found: error
