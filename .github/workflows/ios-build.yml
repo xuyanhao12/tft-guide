@@ -31,7 +31,7 @@ jobs:
       - name: Init iOS project
         run: tauri ios init
 
-      - name: Build unsigned IPA (preferred: --no-sign)
+      - name: "Build unsigned IPA (preferred --no-sign)"
         id: build
         run: |
           set -o pipefail
